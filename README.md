@@ -8,7 +8,7 @@ excluding Mexico, and AFE plus EME excluding Mexico. The two ex-Mexico indices a
 | File | What it is |
 |---|---|
 | `trump_trade.ipynb` | The analysis: data retrieval, cleaning, statistics, charts, regressions, interpretation |
-| `memo.tex` / `memo.pdf` | Full research memo in LaTeX (9 pages: data, charts, index construction, all models, sensitivity analysis) and the compiled PDF |
+| `memo.tex` / `memo.pdf` | Full research memo in LaTeX (8 pages, NeurIPS-style layout: data, charts, index construction, all models, sensitivity analysis) and the compiled PDF |
 | `memo_overleaf.zip` | `memo.tex` plus the three figures it uses, ready for Overleaf (New Project → Upload Project) |
 | `memo_onepage.tex` / `memo_onepage.pdf` | The earlier one-page version of the memo |
 | `figures/` | `fig1_timeseries.png`, `fig2_scatter.png`, `fig3_volatility.png` (+ a compact scatter for the memo) |

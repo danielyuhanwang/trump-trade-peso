@@ -3,11 +3,14 @@
 % fig1_timeseries.png, fig2_scatter.png and fig3_volatility.png (written by trump_trade.ipynb).
 % Every number is typed in from the notebook's outputs (tables come from output/*.csv).
 % If you change the analysis in the notebook, update the numbers here by hand.
-\documentclass[11pt]{article}
+\documentclass[10pt]{article}
 
-\usepackage[letterpaper, margin=1in]{geometry}
+% Page layout, fonts and headings follow the NeurIPS preprint style (5.5in by 9in text block, Times, numbered
+% sections, title between rules), set up with standard packages so the file compiles on its own on Overleaf.
+\usepackage[letterpaper, hmargin=1.5in, vmargin=1in]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{newtxtext,newtxmath}
+\usepackage{times}
+\usepackage{amsmath}
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -16,29 +19,45 @@
 \usepackage{float}
 \usepackage{xcolor}
 \usepackage{enumitem}
-\usepackage[labelsep=colon, labelfont=bf, font=small, skip=4pt]{caption}
+\usepackage[labelsep=colon, skip=5pt]{caption}
 \usepackage{titlesec}
 \usepackage[hidelinks]{hyperref}
 
 \graphicspath{{figures/}}
-\renewcommand{\thefigure}{\Alph{figure}}
-\renewcommand{\thetable}{\Alph{table}}
 \newcommand{\sym}[1]{\ensuremath{^{#1}}}
 \newcolumntype{C}{>{\centering\arraybackslash}X}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{6pt}
-\titleformat{\section}{\large\bfseries}{}{0pt}{}
-\titleformat{\subsection}{\normalsize\bfseries\itshape}{}{0pt}{}
-\titlespacing*{\section}{0pt}{14pt}{4pt}
-\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+\setlength{\parskip}{5.5pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+\titlespacing*{\section}{0pt}{12pt plus 3pt minus 2pt}{6pt}
+\titlespacing*{\subsection}{0pt}{9pt plus 2pt minus 2pt}{4pt}
 \setlist{itemsep=2pt, topsep=2pt}
 
-\title{\textbf{The Trump Trade: 2024 Polymarket Election Odds and the Mexican Peso}\\[4pt]
-  \large The dollar-peso exchange rate, September to November 2024}
-\author{Daniel Wang}
-\date{\today}
+\newcommand{\papertitle}{The Trump Trade: 2024 Polymarket Election Odds and the Mexican Peso}
+\newcommand{\papersubtitle}{The dollar-peso exchange rate, September to November 2024}
+\hypersetup{pdftitle={\papertitle}, pdfauthor={Daniel Wang}}
+
+\makeatletter
+\renewcommand{\maketitle}{%
+  \thispagestyle{plain}%
+  \begin{center}
+    \rule{\linewidth}{4pt}\par
+    \vspace{0.2in}
+    {\LARGE\bfseries \papertitle\par}
+    \vspace{0.08in}
+    {\large \papersubtitle\par}
+    \vspace{0.2in}
+    \rule{\linewidth}{1pt}\par
+    \vspace{0.28in}
+    \textbf{Daniel Wang}\\
+    Yale University\par
+  \end{center}
+  \vspace{0.2in}%
+}
+\makeatother
 
 \begin{document}
 \maketitle
@@ -149,7 +168,8 @@ standard deviation of daily returns times $\sqrt{252}$.}
 \small
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
-& Mean & Std.\ dev. & Min & Max & Annualized volatility (\%) \\
+& & & & & Annualized \\
+& Mean & Std.\ dev. & Min & Max & volatility (\%) \\
 \midrule
 Trump probability (\%) & 54.623 & 6.519 & 46.800 & 66.850 & \\
 USD/MXN (pesos per dollar) & 19.688 & 0.310 & 19.155 & 20.242 & \\
@@ -174,6 +194,7 @@ day, Trump's odds moved by about 1.8 points, and the largest single-day moves we
 \caption{Correlations of daily changes, September 4 to November 5, 2024.}
 \label{tab:corr}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 & USD/MXN & $\Delta p_t$ & AFE & Broad ex-MX & EME ex-MX & USD/CAD & USD/JPY \\
@@ -368,7 +389,7 @@ the dependent variable.
 \centering
 \caption{Sensitivity analysis. Each row is one regression, and the coefficient is the one on the change in Trump's odds.}
 \label{tab:robust}
-\small
+\footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llccccrr@{}}
 \toprule
