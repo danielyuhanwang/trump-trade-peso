@@ -1,0 +1,437 @@
+% The Trump Trade: 2024 Polymarket Election Odds and the Mexican Peso, full research memo.
+% Compiles with pdflatex on Overleaf or locally. Needs the folder figures/ with
+% fig1_timeseries.png, fig2_scatter.png and fig3_volatility.png (written by trump_trade.ipynb).
+% Every number is typed in from the notebook's outputs (tables come from output/*.csv).
+% If you change the analysis in the notebook, update the numbers here by hand.
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[labelsep=colon, labelfont=bf, font=small, skip=4pt]{caption}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\renewcommand{\thefigure}{\Alph{figure}}
+\renewcommand{\thetable}{\Alph{table}}
+\newcommand{\sym}[1]{\ensuremath{^{#1}}}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\titleformat{\section}{\large\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries\itshape}{}{0pt}{}
+\titlespacing*{\section}{0pt}{14pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+\setlist{itemsep=2pt, topsep=2pt}
+
+\title{\textbf{The Trump Trade: 2024 Polymarket Election Odds and the Mexican Peso}\\[4pt]
+  \large The dollar-peso exchange rate, September to November 2024}
+\author{Daniel Wang}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+%=============================================================================
+\section{Introduction}
+
+Before the 2024 U.S. presidential election, investors spoke of a ``Trump trade,'' or bets on the assets that would
+win or lose under a second Trump presidency. The Mexican peso was one of these bets. Trump campaigned on higher
+tariffs on Mexican imports and on renegotiating trade agreements such as the United States-Mexico-Canada Agreement
+(USMCA), and the United States buys most of Mexico's exports. A Trump presidency could also mean less foreign direct
+investment into Mexico, and therefore slower growth.
+
+As Trump campaigned on policies such as higher tariffs on Mexican imports that could slow Mexico's growth, his
+election odds should theoretically have an impact on whether investors should sell pesos and buy dollars. Prediction
+markets provide the perfect opportunity to research this question as they provide publicly available data on election
+odds. My research answered the following questions: did the peso weaken as Trump's probability of winning rose? Was
+the move specific to Mexico, or was it part of a stronger dollar or a broader sell-off in emerging markets? In this
+report, I will first describe my process of engineering the data to be ready for analysis, combining data on the peso
+from the Federal Reserve and Polymarket's prices for Trump's election victory. Next, I will build two new dollar
+indices that leave out Mexico, using the Federal Reserve's own trade weights, and use them in five regressions to
+evaluate the relationship between these two variables of interest. Finally, I will test the results with a
+sensitivity analysis and look closely at what happens on election night when Trump's odds skyrocketed.
+
+%=============================================================================
+\section{Data}
+
+\subsection{Methods}
+
+I built a daily dataset in which Trump's probability of winning and the dollar-peso exchange rate are observed daily.
+I used three sources. The first is Polymarket, a prediction market. I used its \emph{Presidential Election Winner
+2024} market, and in particular the question ``Will Donald Trump win the 2024 US Presidential Election?'' A ``Yes''
+share pays \$1 if Trump wins and nothing otherwise, so I treated its price as a market probability that Trump would
+win. For this resolved market, Polymarket only keeps two prices a day, at 00:00 and 12:00 UTC. The second is the
+Federal Reserve's H.10 release of daily exchange rates, which I downloaded from FRED, the St.~Louis Fed's data
+service. These are noon buying rates in New York. The dependent variable is USD/MXN, or the number of pesos one
+dollar buys, so a rise means a weaker peso. The other series are the Fed's dollar indices, which I use as controls,
+the Canadian dollar and the yen, which I use as comparison currencies, and the other currencies in the Fed's broad index, which I
+use to check my index construction. The third is the Fed's table of trade weights for its dollar indices, which I use
+in the section on building dollar indices without Mexico.
+
+\begin{table}[!htb]
+\centering
+\caption{Series used in this report. All exchange rates are the Federal Reserve's H.10 noon buying rates in New York.}
+\label{tab:series}
+\small
+\begin{tabularx}{\textwidth}{@{}l L L@{}}
+\toprule
+Source and series & What it measures & How I use it \\
+\midrule
+Polymarket, Trump ``Yes'' share & Market probability that Trump wins (12:00 UTC price) & Main regressor, $\Delta p_t$ \\
+FRED \texttt{DEXMXUS} & Mexican pesos per U.S. dollar & Dependent variable \\
+FRED \texttt{DTWEXAFEGS} & Dollar index against the advanced foreign economies (AFE) & Control, Models 2 and 5 \\
+FRED \texttt{DTWEXBGS} & Broad dollar index, 26 currencies & Mexico removed, control in Model 3 \\
+FRED \texttt{DTWEXEMEGS} & Dollar index against the emerging-market economies (EME) & Mexico removed, control in Models 4 and 5 \\
+FRED \texttt{DEXCAUS}, \texttt{DEXJPUS} & Canadian dollars and yen per U.S. dollar & Comparison currencies \\
+FRED, 14 other H.10 currencies & The rest of the broad index that H.10 publishes & Checking the index construction \\
+Fed H.10 currency weights & 2024 trade weight of each currency & Building indices without Mexico \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The exchange rate is fixed at noon in New York, which is 16:00 UTC until November 3 and 17:00 UTC after daylight
+saving time ended. I paired each trading day with the 12:00 UTC Polymarket price, or 8 a.m.\ in New York (7 a.m.\ from November
+4). In the sensitivity analysis section, I also try a price interpolated to noon New York time.
+
+FRED has no exchange rate on U.S. bank holidays, so I dropped September 2 (Labor Day)
+and October 14 (Columbus Day). All changes are computed between consecutive trading days, so the change on October 15
+runs from the October 11 fix. The daily return $r_t$ is the percentage change in the exchange rate, and the daily
+probability change $\Delta p_t$ is measured in percentage points. The main sample runs from September 4 to November 5,
+2024 for 44 days in total. I also explored November 6, the day after the election, separately.
+
+%=============================================================================
+\section{A First Look at the Data}
+
+\subsection{Methods}
+
+Before running any regressions, I wanted to analyze if the two time series moved
+together. I computed descriptive
+statistics for the daily changes, correlations between them, and two charts: the levels of both series over the
+window, and the rolling volatility of the peso compared with the Canadian dollar and the yen.
+
+\subsection{Results}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.92\textwidth]{fig1_timeseries.png}
+\caption{Trump's probability of winning on Polymarket (top) and the dollar-peso exchange rate (bottom), September 3
+to November 6, 2024. Dashed lines mark the Harris-Trump debate, the vice-presidential debate and the close of the
+polls. A higher USD/MXN means a weaker peso.}
+\label{fig:levels}
+\end{figure}
+
+As Figure~\ref{fig:levels} shows, Trump's probability drifted down
+from 51\% to the high 40s in September, then increased through October to a peak of about 67\%, before ending at 62\% on
+Election Day. The peso followed a similar path, strengthening after the September 10 debate, weakening
+through October, and ending the window at 20.24 pesos per dollar. Over the whole window, Trump's odds rose 10.8 points
+(from 51.4\% to 62.3\%) and the peso weakened 2.1\% (from 19.83 to 20.24 pesos per dollar).
+
+However, the dollar also rose 4.2\% against the yen, 2.3\% against the Canadian dollar and 1.4\% against the broad
+index. As such, the rising peso line on its own is not evidence of a Trump effect.
+
+\begin{table}[!htb]
+\centering
+\caption{Descriptive statistics, September 4 to November 5, 2024 (44 trading days). Annualized volatility is the
+standard deviation of daily returns times $\sqrt{252}$.}
+\label{tab:desc}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& Mean & Std.\ dev. & Min & Max & Annualized volatility (\%) \\
+\midrule
+Trump probability (\%) & 54.623 & 6.519 & 46.800 & 66.850 & \\
+USD/MXN (pesos per dollar) & 19.688 & 0.310 & 19.155 & 20.242 & \\
+$\Delta p_t$, change in Trump's odds (pp) & 0.245 & 1.758 & $-$5.800 & 5.200 & \\
+USD/MXN return (\%) & 0.050 & 0.768 & $-$1.755 & 1.594 & 12.2 \\
+AFE index return (\%) & 0.040 & 0.226 & $-$0.416 & 0.499 & 3.6 \\
+Broad index excluding Mexico, return (\%) & 0.030 & 0.207 & $-$0.448 & 0.429 & 3.3 \\
+EME index excluding Mexico, return (\%) & 0.017 & 0.207 & $-$0.493 & 0.513 & 3.3 \\
+USD/CAD return (\%) & 0.051 & 0.214 & $-$0.464 & 0.512 & 3.4 \\
+USD/JPY return (\%) & 0.096 & 0.638 & $-$1.438 & 1.664 & 10.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:desc} shows that the peso is the most volatile series. Its daily returns have a
+standard deviation of 0.77\%, more than three times that of the dollar indices and the Canadian dollar. On a typical
+day, Trump's odds moved by about 1.8 points, and the largest single-day moves were a 5.8-point fall on November 4 and a
+5.2-point rise on November 5.
+
+\begin{table}[!htb]
+\centering
+\caption{Correlations of daily changes, September 4 to November 5, 2024.}
+\label{tab:corr}
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& USD/MXN & $\Delta p_t$ & AFE & Broad ex-MX & EME ex-MX & USD/CAD & USD/JPY \\
+\midrule
+USD/MXN return & 1.00 & 0.34 & 0.03 & 0.11 & 0.21 & 0.11 & $-$0.13 \\
+$\Delta p_t$ & 0.34 & 1.00 & 0.09 & 0.13 & 0.18 & 0.06 & 0.19 \\
+AFE index return & 0.03 & 0.09 & 1.00 & 0.97 & 0.80 & 0.49 & 0.54 \\
+Broad ex-Mexico return & 0.11 & 0.13 & 0.97 & 1.00 & 0.93 & 0.47 & 0.52 \\
+EME ex-Mexico return & 0.21 & 0.18 & 0.80 & 0.93 & 1.00 & 0.39 & 0.42 \\
+USD/CAD return & 0.11 & 0.06 & 0.49 & 0.47 & 0.39 & 1.00 & $-$0.05 \\
+USD/JPY return & $-$0.13 & 0.19 & 0.54 & 0.52 & 0.42 & $-$0.05 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The peso's daily return is more closely correlated with the change in Trump's odds (0.34) than with any
+of the dollar indices (Table~\ref{tab:corr}). The rank (Spearman) correlation between the peso's return and $\Delta p_t$ is even higher,
+at 0.48.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.92\textwidth]{fig3_volatility.png}
+\caption{Ten-day rolling volatility of the peso, the Canadian dollar and the yen against the U.S. dollar, annualized.
+Dashed lines mark the two debates and Election Day.}
+\label{fig:vol}
+\end{figure}
+
+Figure~\ref{fig:vol} shows how unusual the peso was. Its rolling volatility averaged 13.0\% over the window, compared
+with 9.7\% for the yen and only 3.3\% for the Canadian dollar, and it peaked around the debates and in mid-October.
+Canada is also exposed to U.S. tariffs, but the Canadian dollar barely moved, which already hints that whatever moved
+the peso was specific to Mexico.
+
+%=============================================================================
+\section{Building Dollar Indices Without Mexico}
+
+\subsection{Methods}
+
+To separate a Mexico-specific effect from the dollar's general movements, I created controls for the dollar's overall
+strengths. As the Fed's broad dollar index heavily incorporates the peso, I built two new indices that left Mexico out.
+
+The Fed's dollar indices are weighted geometric averages of the dollar's value against a basket of currencies. Each
+day, an index moves by
+\begin{equation}
+  \Delta \ln I_t = \sum_j w_j \, \Delta \ln e_{j,t},
+\end{equation}
+where $e_{j,t}$ is the number of units of currency $j$ that one dollar buys and $w_j$ is currency $j$'s trade weight
+for the year. The weights come from the Fed's H.10 currency weights page. The AFE and EME indices use the same
+weights, rescaled to sum to one within each group. Because the formula is a weighted sum, Mexico can be taken out of an
+index exactly:
+\begin{equation}
+  \Delta \ln I^{\text{ex-MX}}_t = \frac{\Delta \ln I_t - w_{MX} \, \Delta \ln e_{MX,t}}{1 - w_{MX}},
+\end{equation}
+where $w_{MX}$ is 0.148 for the broad index and 0.292 for the EME index. I applied this to the published broad and EME
+indices and added up the daily results into two new index levels: a \emph{broad dollar index excluding Mexico} and an
+\emph{EME dollar index excluding Mexico}. This method keeps all 25 other currencies. I also built a version of each ex-Mexico index from only the 16 other currencies
+that H.10 publishes.
+
+%=============================================================================
+\section{Regression Analysis}
+
+\subsection{Methods}
+
+My main specification predicts the daily peso return by the daily change in Trump's odds, with or without a dollar
+control:
+\begin{equation}
+  r_t = \beta_0 + \beta_1 \Delta p_t + \gamma' X_t + \varepsilon_t ,
+\end{equation}
+where $r_t$ is the day's percentage change in USD/MXN, $\Delta p_t$ is the day's change in Trump's probability in
+percentage points, and $X_t$ is the return of one or two dollar indices. The coefficient of interest is $\beta_1$, or
+how much the peso moved for each one-point rise in Trump's odds. If $\beta_1 > 0$, rising Trump odds went with a weaker
+peso. If $\beta_1 < 0$, they went with a stronger peso, and if $\beta_1 = 0$, there is no linear link.
+
+I estimated five versions of equation (3), each answering a different question (Table~\ref{tab:specs}). None of the
+controls contains the peso, so none of them can soak up the peso's own move. A positive coefficient accounting for controls suggests that broader dollar movements do not
+fully explain the observed relationship. One caution runs the other way: if
+Trump's odds also moved a control, then adding it takes out part of a real Trump effect. Models 3 to 5 therefore
+measure only the part of the peso's response that goes beyond its peer group.
+
+\begin{table}[!htb]
+\centering
+\caption{The five specifications.}
+\label{tab:specs}
+\small
+\begin{tabularx}{\textwidth}{@{}c l L@{}}
+\toprule
+Model & Control, $X_t$ & Research question \\
+\midrule
+1 & None & Does the peso respond to Trump's odds? \\
+2 & AFE dollar index & Does the relationship survive developed-market dollar movements? \\
+3 & Broad dollar index excluding Mexico & Does it survive general dollar movements? \\
+4 & EME dollar index excluding Mexico & Does it survive emerging-market weakness? \\
+5 & AFE + EME excluding Mexico & Does Mexico show extra sensitivity beyond both groups? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+I estimated each model by ordinary least squares with Python's \texttt{statsmodels} library. I used Newey-West standard errors and three lags, following the rule of thumb $\lfloor 4(n/100)^{2/9} \rfloor$ with $n = 44$.
+
+\subsection{Results}
+
+\begin{table}[!htb]
+\centering
+\caption{How much the peso moved for a one-point rise in Trump's odds, under five controls. The dependent variable is
+the daily \% change in USD/MXN, so a positive coefficient means a weaker peso.}
+\label{tab:main}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l*{5}{C}@{}}
+\toprule
+& (1) & (2) & (3) & (4) & (5) \\
+Control & None & AFE & Broad ex-Mexico & EME ex-Mexico & AFE + EME ex-Mexico \\
+\midrule
+Change in Trump's odds, $\Delta p_t$ (pp) & \textbf{0.149}\sym{**} & \textbf{0.149}\sym{**} & \textbf{0.145}\sym{**} & \textbf{0.137}\sym{*} & \textbf{0.129}\sym{*} \\
+ & (0.070) & (0.068) & (0.068) & (0.070) & (0.075) \\[2pt]
+AFE index return (\%) &  & 0.003 &  &  & $-$1.114 \\
+ &  & (0.684) &  &  & (0.895) \\[2pt]
+Broad index excluding Mexico, return (\%) &  &  & 0.232 &  &  \\
+ &  &  & (0.729) &  &  \\[2pt]
+EME index excluding Mexico, return (\%) &  &  &  & 0.554 & 1.541\sym{*} \\
+ &  &  &  & (0.628) & (0.906) \\[2pt]
+Constant & 0.013 & 0.013 & 0.007 & 0.006 & 0.036 \\
+ & (0.108) & (0.116) & (0.116) & (0.114) & (0.103) \\
+\midrule
+Trading days & 44 & 44 & 44 & 44 & 44 \\
+$R^2$ & 0.116 & 0.116 & 0.120 & 0.138 & 0.176 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{3pt}
+{\footnotesize Newey-West standard errors (3 lags) in parentheses. \sym{*} $p<0.10$, \sym{**} $p<0.05$, \sym{***}
+$p<0.01$.\par}
+\end{table}
+
+All in all, the peso weakened when Trump's odds rose, even accounting for controls.
+In Model 1, each one-point rise in Trump's odds went with a 0.149\% weaker peso (standard error 0.070, $t = 2.13$,
+$p = 0.033$). Figure~\ref{fig:scatter} shows the relationship day by day.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.82\textwidth]{fig2_scatter.png}
+\caption{The daily change in USD/MXN against the daily change in Trump's odds, September 4 to November 5, 2024. Each
+dot is one trading day. The line is the Model 1 fit, and the band is its 95\% confidence interval.}
+\label{fig:scatter}
+\end{figure}
+
+A 10 point rise in Trump's odds went with a 1.5\% weaker peso. Over the whole window, Trump's odds rose 10.8 points, which the
+estimate turns into a 1.61\% depreciation, against an actual depreciation of 2.08\%. However, Trump's odds were not the main factor moving the peso daily. A typical daily change in the odds (1.76 points) moved the peso by about 0.26\%, while a typical
+daily peso move was 0.77\%, and the odds explain only 12\% of the peso's daily variation. For example, the peso's
+three biggest daily gains, on September 13, October 4 and October 2, all came on days when the odds moved by less than
+one point. On September 13, the dollar fell against all 16 of the other currencies that H.10 publishes, so the peso's
+gain was part of a broad dollar decline.
+
+Interestingly, the controls barely changed the estimate. Holding the dollar against the advanced economies fixed
+(Model 2) left it at 0.149, and holding the broad dollar excluding Mexico fixed (Model 3) left it at 0.145. On their
+own, neither control explains much of the peso: the AFE index has a coefficient of almost exactly zero, and $R^2$
+barely moves. The estimate fell the most when I held other emerging-market currencies fixed, to 0.137 in Model 4
+($p = 0.051$) and to 0.129 in Model 5 ($p = 0.086$). Even with both groups fixed, though, it kept 86\% of its size.
+Model 5 is less precise, which is not surprising with three regressors and 44 days, especially since the AFE and EME
+indices are themselves correlated (0.80). Its control coefficients have opposite signs ($-1.11$ on the AFE index and
+$+1.54$ on the EME index), which suggests that the peso tends to move with emerging markets relative to
+developed ones.
+
+%=============================================================================
+\section{Sensitivity Analysis}
+
+\subsection{Methods}
+
+For robustness, I performed ten sensitivity analyses as listed below. The first eight use the daily USD/MXN return as
+the dependent variable.
+
+\begin{enumerate}[label=(\alph*)]
+  \item I ran Model 1 with ordinary OLS standard errors instead of Newey-West ones.
+  \item I ran Model 1 with the change in probability interpolated to noon New York time, when the exchange
+        rate is recorded, to account for the four hour gap.
+  \item I ran Model 1 on a sample that adds November 6, the day after the election when Trump's odds
+        jumped 38 points.
+  \item I ran Model 1 without November 4, the day with the largest
+        change in Trump's odds ($-5.8$ points from Friday to Monday).
+  \item I regressed the peso's return on $\Delta p_t$ and the previous day's $\Delta
+        p_{t-1}$. A positive coefficient on the lag would mean the peso took more than a day to react.
+  \item[(f-g)] I reran Models 3 and 5 with the ex-Mexico indices built from the 16 other
+        H.10 currencies, instead of by taking Mexico out of the published indices.
+  \item[(h)] I regressed the peso's return on $\Delta p_t$ and the
+        published broad index, which still contains the peso. An earlier version of this analysis used this control.
+  \item[(i-j)] I regressed the Canadian dollar's and the yen's returns on $\Delta p_t$. If the
+        Trump effect runs through trade with Mexico, it should be strongest for the peso.
+\end{enumerate}
+
+\subsection{Results}
+
+\begin{table}[!htb]
+\centering
+\caption{Sensitivity analysis. Each row is one regression, and the coefficient is the one on the change in Trump's odds.}
+\label{tab:robust}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccccrr@{}}
+\toprule
+Specification & Outcome & Coefficient & SE & $p$-value & 95\% CI & $R^2$ & $n$ \\
+\midrule
+(a) Model 1, classical SEs & USD/MXN & 0.149\sym{**} & (0.063) & 0.023 & [0.021, 0.277] & 0.116 & 44 \\
+(b) Noon-NY probability & USD/MXN & 0.208\sym{***} & (0.078) & 0.007 & [0.056, 0.361] & 0.147 & 44 \\
+(c) Including Nov 6 & USD/MXN & 0.013 & (0.013) & 0.310 & [$-$0.012, 0.038] & 0.010 & 45 \\
+(d) Without Nov 4 & USD/MXN & 0.224\sym{***} & (0.065) & 0.001 & [0.096, 0.352] & 0.189 & 43 \\
+(e) Adds the previous day's $\Delta p$ & USD/MXN & 0.150\sym{**} & (0.071) & 0.035 & [0.011, 0.288] & 0.117 & 43 \\
+(f) Model 3, H.10-only index & USD/MXN & 0.147\sym{**} & (0.068) & 0.032 & [0.013, 0.280] & 0.118 & 44 \\
+(g) Model 5, H.10-only index & USD/MXN & 0.132\sym{*} & (0.076) & 0.082 & [$-$0.017, 0.281] & 0.154 & 44 \\
+(h) Broad index with the peso in & USD/MXN & 0.081 & (0.052) & 0.122 & [$-$0.021, 0.183] & 0.396 & 44 \\
+(i) Comparison currency: Canadian dollar & USD/CAD & 0.007 & (0.016) & 0.635 & [$-$0.023, 0.038] & 0.004 & 44 \\
+(j) Comparison currency: yen & USD/JPY & 0.069\sym{**} & (0.027) & 0.010 & [0.016, 0.121] & 0.036 & 44 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+{\footnotesize Newey-West standard errors (3 lags) in parentheses, except row (a). \sym{*} $p<0.10$, \sym{**}
+$p<0.05$, \sym{***} $p<0.01$. In row (e), the coefficient on the previous day's $\Delta p$ is 0.011 (0.050).\par}
+\end{table}
+
+The estimated relationship remains positive across specifications, although its magnitude and statistical
+significance are sensitive to the inclusion of election results. Interpolating probabilities to noon New York time increases the coefficient to 0.208. However,
+interpolation incorporates subsequent price information, limiting the interpretation of this specification. I find no statistically significant evidence of an additional next-day response (0.011, standard error 0.050). The H.10-only indices give almost the same answers as the
+exact ones (0.147 and 0.132), so my results do not depend on the index method.
+
+Dropping November 4 raises the estimate to 0.224. Interestingly, on that day, Trump's odds fell 5.8 points over the
+weekend, yet the peso still weakened 0.30\%. Meanwhile, the broad index with the peso left in cuts the estimate to
+0.081. The comparison currencies reinforce the finding about the peso. The Canadian dollar exhibited no statistically significant association with Trump's election probability (0.007), even though Canada also faced tariff threats. The yen weakened a little (0.069), but by less than half as much
+as the peso. One explanation could be that a Trump win was expected to raise U.S. interest rates, which tends to
+weaken the yen.
+
+%=============================================================================
+\section{Election Night}
+
+Trump's odds jumped 37.6 points between the fixes on November 5 and November 6, to 99.85\%. If the relationship from
+the campaign held, the peso should have fallen about 5.6\% ($0.149 \times 37.6$). Though the peso depreciated by 0.04\%
+between noon observations, it weakened by more than 3\% from its close in early trading before recovering most of its losses,
+highlighting the importance of using data more granular than on the daily scale.\footnote{Karin Strohecker, Noe Torres and Rodrigo Campos, ``Mexico's peso trims early losses against
+dollar as markets digest Trump's win,'' Reuters, November 6, 2024. The peso fell as low as 20.81 per dollar in early
+trading, its weakest level since August 2022.}
+
+Interestingly, the dollar did surge against everything else that day: it rose 1.30\% against the advanced economies and
+0.77\% against the other emerging markets. Relative to its peers, the peso held up well on the morning after the
+election. Had investors already priced the risk of a Trump win into the peso during the campaign?
+
+%=============================================================================
+\section{Conclusion}
+
+
+In this project, I compared Trump's probability of winning on Polymarket to the dollar-peso exchange rate in the two
+months before the 2024 election. In particular, I compared their levels, their daily changes and their volatility,
+built two dollar indices without Mexico from the Federal Reserve's trade weights, and estimated five regressions with
+different controls, along with ten sensitivity checks.
+
+I found that the peso weakened by about 0.15\% for every one-point rise in Trump's odds, and that broader dollar movements did not fully explain it. Controls for the dollar against advanced economies, against all other currencies and against
+other emerging markets left the estimate nearly unchanged, the Canadian dollar exhibited no statistically significant association with Trump's election probability, and the yen
+responded by less than half as much.
+
+Ultimately, these results should be read as a strong association rather than proof of cause. To me, I view that these
+statistically significant results suggest that before the election, markets treated the peso as a bet against Trump,
+and that a prediction market can track that bet daily.
+
+\end{document}
